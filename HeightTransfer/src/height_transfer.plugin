@@ -1,0 +1,82 @@
+﻿{
+  "assemblies": {
+    "height_transfer": {
+      "assembly": "lib\\height_transfer.py",
+      "dependency": "scripting"
+    }
+  },
+  "actions": {
+    "id_ht_test": {
+      "cmd": "ht_test",
+      "title": "Height Transfer Test"
+    },
+    "id_ht_info": {
+      "cmd": "ht_info",
+      "title": "Height Transfer Diagnostics"
+    },
+    "id_ht_surfaces": {
+      "cmd": "ht_surfaces",
+      "title": "Height Transfer Project Diagnostics"
+    },
+    "id_ht_models": {
+      "cmd": "ht_models",
+      "title": "Height Transfer Model Diagnostics"
+    },
+    "id_ht_donor": {
+      "cmd": "ht_donor",
+      "title": "Height Transfer Donor Selection"
+    },
+    "id_ht_transfer": {
+      "cmd": "ht_transfer",
+      "title": "Смещение точек"
+    },
+    "id_ht_edit_api": {
+      "cmd": "ht_edit_api",
+      "title": "Height Transfer Edit API Diagnostics"
+    },
+    "id_ht_patch_api": {
+      "cmd": "ht_patch_api",
+      "title": "Height Transfer Patch API Diagnostics"
+    },
+    "id_ht_mesh_check": {
+      "cmd": "ht_mesh_check",
+      "title": "Height Transfer Mesh Check"
+    },
+    "id_ht_mesh_clean": {
+      "cmd": "ht_mesh_clean",
+      "title": "Удаление конфликтных треугольников"
+    },
+    "id_ht_edge_probe": {
+      "cmd": "ht_edge_probe",
+      "title": "Height Transfer Boundary Edge Probe"
+    },
+    "id_ht_replay_probe": {
+      "cmd": "ht_replay_probe",
+      "title": "Height Transfer Detached Replay Probe"
+    },
+    "id_ht_tag_probe": {
+      "cmd": "ht_tag_probe",
+      "title": "Height Transfer Description and Selection Probe"
+    },
+    "id_ht_tag_selected": {
+      "cmd": "ht_tag_selected",
+      "title": "Height Transfer Mark Selected Points"
+    }
+  },
+  "menubars": {
+    "rbproj": {
+      "items": [
+        {
+          "id": "height_transfer",
+          "title": "Height Transfer",
+          "flags": "$(editor)"
+        }
+      ],
+      "priority": -500
+    },
+    "rbproj.height_transfer": [
+      "id_ht_transfer",
+      "id_ht_mesh_clean"
+    ]
+  }
+}
