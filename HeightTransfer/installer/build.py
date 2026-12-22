@@ -1,6 +1,8 @@
 import os,struct,subprocess,pathlib
 P=pathlib.Path(__file__).resolve().parent
 os.chdir(P)
+from bundle import build_script
+payload = pathlib.Path("height_transfer.py.tmp")
 groups={
  'KERNEL32.dll':'GetEnvironmentVariableW GetFileAttributesW FindFirstFileW FindNextFileW FindClose CreateDirectoryW CopyFileW DeleteFileW CreateFileW WriteFile ReadFile CloseHandle GetModuleFileNameW GetLastError CreateToolhelp32Snapshot Process32FirstW Process32NextW ExitProcess GetTickCount GetCurrentProcessId'.split(),
  'USER32.dll':['MessageBoxW'],
@@ -15,12 +17,16 @@ for i,(dll,names) in enumerate(groups.items()):
  asm+=['.quad 0',f'.globl ilt{i}',f'ilt{i}: .zero {8*(len(names)+1)}']
  asm+= [f'.globl dll{i}',f'dll{i}: .asciz "{dll}"']
  for n in names:asm+=['.balign 2',f'.globl hint_{n}',f'hint_{n}: .short 0',f'.asciz "{n}"']
-asm+=['.section .rodata,"a"','.globl py_start,py_end,plugin_start,plugin_end','py_start: .incbin "../src/height_transfer.py"','py_end:','plugin_start: .incbin "../src/height_transfer.plugin"','plugin_end:','.section .note.GNU-stack,"",@progbits']
+asm+=['.section .rodata,"a"','.globl py_start,py_end,plugin_start,plugin_end','py_start: .incbin "height_transfer.py.tmp"','py_end:','plugin_start: .incbin "../src/height_transfer.plugin"','plugin_end:','.section .note.GNU-stack,"",@progbits']
 pathlib.Path('payload.s').write_text('\n'.join(asm)+'\n')
 pathlib.Path('link.ld').write_text(f'SECTIONS {{ . = {base+0x1000}; .text : {{ *(.text*) *(.rodata*) }} . = ALIGN(0x1000); .data : {{ *(.data*) *(.bss*) *(COMMON) BYTE(0) }} . = ALIGN(0x1000); .idata : {{ *(.idata) }} /DISCARD/ : {{ *(.comment*) *(.note*) *(.eh_frame*) }} }}')
 def run(*a):return subprocess.check_output(a,text=True)
 run('gcc','-c','-Os','-mabi=ms','-fshort-wchar','-ffreestanding','-fno-stack-protector','-fno-asynchronous-unwind-tables','-fpie','-fno-builtin','setup.c','-o','setup.o')
-run('as','payload.s','-o','payload.o')
+payload.write_bytes(build_script().encode('utf-8'))
+try:
+ run('as','payload.s','-o','payload.o')
+finally:
+ payload.unlink()
 run('ld','-T','link.ld','-e','entry','setup.o','payload.o','-o','setup.elf')
 syms={line.split()[2]:int(line.split()[0],16)-base for line in run('nm','-n','setup.elf').splitlines() if len(line.split())==3}
 sections=[]
@@ -48,5 +54,10 @@ for i,(name,rva,blob,flags) in enumerate(sections):
  size=align(len(blob),512)
  struct.pack_into('<8sIIIIIIHHI',out,o+240+40*i,name.encode(),len(blob),rva,size,raw,0,0,0,0,flags)
  out.extend(blob);out.extend(b'\0'*(size-len(blob)));raw+=size
+for label,expected in [('py',build_script().encode('utf-8')),('plugin',pathlib.Path('../src/height_transfer.plugin').read_bytes())]:
+ start = hdr + syms[label+'_start'] - sections[0][1]
+ end = hdr + syms[label+'_end'] - sections[0][1]
+ if out[start:end] != expected:
+  raise ValueError('Embedded payload mismatch: '+label)
 pathlib.Path('../setup.exe').write_bytes(out)
 print('setup.exe',len(out),'bytes')
